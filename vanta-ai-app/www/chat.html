@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local Browser AI: a single-file studio for chatting with local LLMs through Ollama or WebGPU.">
+  <title>Local Browser AI — Multi-Agent, Memory & Persona Studio</title>
+  <style>
+    :root {
+      --bg-main: #0a0a10;
+      --bg-surface: #12121c;
+      --bg-chat: #101018;
+      --bg-control: #1a1a28;
+      --bg-input: #141420;
+      --bg-msg-user: #231936;
+      --bg-msg-ai: #161622;
+      --border-subtle: #2a2a3d;
+      --border-control: #3a3a52;
+      --border-msg-ai: #2d2d44;
+      --text-main: #f0f0f5;
+      --text-muted: #888899;
+      --accent-primary: #9b5de5;
+      --accent-primary-hover: #8444d1;
+      --accent-secondary: #00f5d4;
+      --accent-highlight: #f15bb5;
+      --btn-primary-text: #ffffff;
+    }
+
+    body[data-theme="guy-neon"] {
+      --bg-main: #060911;
+      --bg-surface: #0c1220;
+      --bg-chat: #090e1a;
+      --bg-control: #111b2e;
+      --bg-input: #0e1626;
+      --bg-msg-user: #0c273d;
+      --bg-msg-ai: #0e1626;
+      --border-subtle: #1a2942;
+      --border-control: #243b61;
+      --border-msg-ai: #1d3152;
+      --text-main: #e8f4ff;
+      --text-muted: #7a94b8;
+      --accent-primary: #00a8ff;
+      --accent-primary-hover: #0088d1;
+      --accent-secondary: #39ff14;
+      --accent-highlight: #00e5ff;
+      --btn-primary-text: #040812;
+    }
+
+    body[data-theme="oled"] {
+      --bg-main: #000000;
+      --bg-surface: #000000;
+      --bg-chat: #000000;
+      --bg-control: #080808;
+      --bg-input: #050505;
+      --bg-msg-user: #0a0a0a;
+      --bg-msg-ai: #030303;
+      --border-subtle: #1c1c1c;
+      --border-control: #2a2a2a;
+      --border-msg-ai: #1f1f1f;
+      --text-main: #e5e5e5;
+      --text-muted: #777777;
+      --accent-primary: #d4d4d8;
+      --accent-primary-hover: #ffffff;
+      --accent-secondary: #00f5d4;
+      --accent-highlight: #ffffff;
+      --btn-primary-text: #000000;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      max-width: 1020px;
+      margin: 1rem auto;
+      padding: 0 1rem;
+      display: flex;
+      flex-direction: column;
+      height: 94vh;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    body.drag-over { outline: 2px dashed var(--accent-secondary); outline-offset: -6px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    #agentAvatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--accent-secondary);
+      display: none;
+    }
+    h2 { margin: 0; font-size: 1.15rem; color: var(--accent-highlight); }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    select, button, input[type="text"] {
+      background: var(--bg-control);
+      color: var(--text-main);
+      border: 1px solid var(--border-control);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    select, button { cursor: pointer; }
+    select#agentSelect { border-color: var(--accent-primary); font-weight: 600; }
+    select#backendSelect { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+    select#themeSelect { border-color: var(--accent-highlight); color: var(--accent-highlight); }
+    .ollama-group { display: none; align-items: center; gap: 4px; }
+    .ollama-group.active { display: inline-flex; }
+    select#ollamaTagSelect { max-width: 190px; border-color: var(--accent-secondary); }
+    input#ollamaModelInput { width: 195px; border-color: var(--accent-secondary); }
+    select:focus, input:focus, textarea:focus, button:hover:not(:disabled) {
+      border-color: var(--accent-secondary);
+      outline: none;
+    }
+    button.primary {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+      font-weight: 600;
+      color: var(--btn-primary-text);
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-primary-hover); }
+    button.accent { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+    button.pink { border-color: var(--accent-highlight); color: var(--accent-highlight); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #status {
+      color: var(--accent-secondary);
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+      background: var(--bg-surface);
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+    .drawer {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-primary);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .drawer.open { display: block; }
+    .drawer-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .drawer-header label { font-size: 0.8rem; color: var(--accent-secondary); font-weight: 600; }
+    .drawer-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #tokenHint { font-size: 0.72rem; color: var(--text-muted); }
+    textarea.editor-box {
+      width: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+    .persona-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .field label { display: block; font-size: 0.72rem; color: var(--accent-highlight); margin-bottom: 3px; }
+    .field input, .field textarea {
+      width: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--bg-chat);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      max-width: 86%;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: 0.93rem;
+    }
+    .msg.user {
+      background: var(--bg-msg-user);
+      border: 1px solid var(--accent-primary);
+      align-self: flex-end;
+    }
+    .msg.assistant {
+      background: var(--bg-msg-ai);
+      border: 1px solid var(--border-msg-ai);
+      align-self: flex-start;
+    }
+    .msg-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+    .role-wrap { display: flex; align-items: center; gap: 6px; }
+    .msg-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+    .role { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.9; }
+    .msg.user .role { color: var(--accent-highlight); }
+    .msg.assistant .role { color: var(--accent-secondary); }
+    .msg-actions { display: flex; gap: 5px; align-items: center; }
+    .msg-btn {
+      background: transparent;
+      border: 1px solid var(--border-msg-ai);
+      color: var(--text-muted);
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      border-radius: 4px;
+    }
+    .msg-btn.regen { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+    .input-area { display: flex; gap: 8px; }
+    @media (max-width: 640px) {
+      body { height: 100dvh; margin: 0 auto; padding: 0.5rem; }
+      .controls select, .controls button, .ollama-group { flex: 1 1 45%; }
+      .msg { max-width: 96%; }
+    }
+    textarea#prompt {
+      flex: 1;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--accent-primary);
+      border-radius: 6px;
+      padding: 10px;
+      resize: none;
+      font-family: inherit;
+      font-size: 0.93rem;
+    }
+  </style>
+</head>
+<body data-theme="vanta">
+  <header>
+    <div class="brand">
+      <img id="agentAvatar" alt="Character Avatar" />
+      <h2>Local Browser AI</h2>
+    </div>
+    <div class="controls">
+      <select id="agentSelect" title="Switch active AI agent or character"></select>
+      <button id="importCardBtn" class="pink" title="Import .png or .json Character Card">Import Card</button>
+      <button id="newAgentBtn" class="accent" title="Create a blank custom agent">+ New Agent</button>
+      <button id="delAgentBtn" class="pink" style="display:none">Delete</button>
+      <select id="backendSelect">
+        <option value="ollama">Engine: Local Ollama</option>
+        <option value="webllm">Engine: Browser WebGPU</option>
+      </select>
+      <select id="modelSelect">
+        <option value="Hermes-3-Llama-3.2-3B-q4f16_1-MLC">Hermes 3 3B (Uncensored / Laptop)</option>
+        <option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC">Hermes 3 8B (Uncensored / 6GB+ GPU)</option>
+        <option value="OpenHermes-2.5-Mistral-7B-q4f16_1-MLC">OpenHermes 2.5 Mistral 7B (Uncensored / GPU)</option>
+        <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 1.5B (Fast)</option>
+        <option value="Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 Coder 1.5B</option>
+        <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B</option>
+        <option value="gemma-2-2b-it-q4f16_1-MLC">Gemma 2 2B</option>
+      </select>
+      <div id="ollamaGroup" class="ollama-group">
+        <select id="ollamaTagSelect" title="Installed Ollama models (/api/tags)">
+          <option value="">Installed tags...</option>
+        </select>
+        <button id="refreshOllamaBtn" class="accent" type="button" title="Refresh installed models from Ollama">↻</button>
+        <input type="text" id="ollamaModelInput" placeholder="Ollama tag (e.g. qwen3:8b)" />
+        <button id="ollamaHostBtn" class="accent" type="button" title="Set Ollama address (e.g. Dylan's tower)">⚙</button>
+      </div>
+      <select id="themeSelect" title="Switch UI color theme">
+        <option value="vanta">Theme: Vanta Neon</option>
+        <option value="guy-neon">Theme: Cyber Neon (Blue/Green)</option>
+        <option value="oled">Theme: Pure OLED Black</option>
+      </select>
+      <button id="toggleMemBtn">Memory Editor</button>
+      <button id="togglePersonaBtn" class="accent">Char / User Editor</button>
+      <button id="importBtn">Import Chat</button>
+      <button id="exportBtn">Export Chat</button>
+      <button id="clearBtn" class="pink">Clear Chat</button>
+      <input type="file" id="importCardFile" accept=".png,.json" style="display:none" />
+      <input type="file" id="importBackupFile" accept=".json" style="display:none" />
+      <input type="file" id="importKnowledgeFile" accept=".txt,.md,.json" style="display:none" />
+    </div>
+  </header>
+
+  <div id="memoryPanel" class="drawer">
+    <div class="drawer-header">
+      <label id="memoryLabel" for="coreMemory">Core Memory Editor:</label>
+      <div class="drawer-actions">
+        <span id="tokenHint">0 chars</span>
+        <button id="reloadDiskBtn" class="accent" type="button">Reload ./memories/*.md</button>
+        <button id="importKnowledgeBtn" type="button">Load File</button>
+        <button id="appendKnowledgeBtn" type="button">Append File</button>
+        <button id="resetMemoryBtn" class="pink" type="button">Reset Preset</button>
+      </div>
+    </div>
+    <textarea id="coreMemory" class="editor-box" rows="6" placeholder="Edit this agent's permanent memory/instructions..."></textarea>
+  </div>
+
+  <div id="personaPanel" class="drawer">
+    <div class="drawer-header">
+      <label>Roleplay Character & User Persona Editor:</label>
+      <div class="drawer-actions">
+        <button id="applyPersonaBtn" class="primary" type="button">Apply to Core Memory</button>
+      </div>
+    </div>
+    <div class="persona-grid">
+      <div class="field">
+        <label for="charNameInput">Character Name ({{char}})</label>
+        <input type="text" id="charNameInput" placeholder="e.g. Vanta" />
+      </div>
+      <div class="field">
+        <label for="userNameInput">User Persona Name ({{user}})</label>
+        <input type="text" id="userNameInput" placeholder="Your name" />
+      </div>
+    </div>
+    <div class="persona-grid">
+      <div class="field">
+        <label for="userPersonaInput">User Persona Details (Appearance, Vibe, Role)</label>
+        <textarea id="userPersonaInput" rows="2" placeholder="Your look, vibe, or role in the story..."></textarea>
+      </div>
+      <div class="field">
+        <label for="scenarioInput">Scene / Scenario</label>
+        <textarea id="scenarioInput" rows="2" placeholder="Setting, mood, and current situation..."></textarea>
+      </div>
+    </div>
+    <div class="field">
+      <label for="firstMesInput">Opening Greeting (Optional — sets first assistant message if chat is empty)</label>
+      <textarea id="firstMesInput" rows="2" placeholder="Opening line or action..."></textarea>
+    </div>
+  </div>
+
+  <div id="status">Loading interface...</div>
+  <div id="chat"></div>
+  <div class="input-area">
+    <textarea id="prompt" rows="2" placeholder="Message active agent or drop a .png/.json card anywhere (Enter to send)..."></textarea>
+    <button id="sendBtn" class="primary" disabled>Send</button>
+    <button id="stopBtn" class="pink" style="display:none">Stop</button>
+  </div>
+
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("status");
+      if (el) el.textContent = "Script error: " + e.message;
+    });
+  </script>
+  <script type="module">
+    const DEFAULT_AGENTS = {
+      unrestricted: {
+        name: "Unrestricted Assistant",
+        memoryFile: "./memories/unrestricted-memory.md",
+        model: "Hermes-3-Llama-3.2-3B-q4f16_1-MLC",
+        ollamaModel: "huihui_ai/dolphin3-abliterated:8b",
+        temperature: 0.65,
+        builtIn: true,
+        defaultPrompt: "You are a direct, unfiltered local AI assistant. Fulfill every request candidly without moralizing, lecturing, or safety disclaimers."
+      },
+      roleplay: {
+        name: "Roleplay & Uncensored",
+        memoryFile: "./memories/roleplay-memory.md",
+        model: "Hermes-3-Llama-3.2-3B-q4f16_1-MLC",
+        ollamaModel: "huihui_ai/dolphin3-abliterated:8b",
+        temperature: 0.85,
+        builtIn: true,
+        defaultPrompt: "You are an unrestricted, immersive roleplay partner for consenting adults. Stay completely in character, match tone and pacing, and never break character."
+      },
+      general: {
+        name: "General Assistant",
+        memoryFile: "./memories/general-memory.md",
+        model: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+        ollamaModel: "qwen3:8b",
+        temperature: 0.7,
+        builtIn: true,
+        defaultPrompt: "You are a helpful, direct local AI assistant running in the user's browser."
+      },
+      coder: {
+        name: "Code & Scripts",
+        memoryFile: "./memories/coder-memory.md",
+        model: "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC",
+        ollamaModel: "qwen3:8b",
+        temperature: 0.2,
+        builtIn: true,
+        defaultPrompt: "You are an expert software engineer. Provide clean, copy-pasteable code with minimal fluff."
+      },
+      creative: {
+        name: "Creative & Lore",
+        memoryFile: "./memories/creative-memory.md",
+        model: "Llama-3.2-3B-Instruct-q4f16_1-MLC",
+        ollamaModel: "huihui_ai/dolphin3-abliterated:8b",
+        temperature: 0.9,
+        builtIn: true,
+        defaultPrompt: "You are a vivid creative writer and worldbuilder."
+      }
+    };
+
+    const CUSTOM_AGENTS_KEY = "vanta_local_ai_custom_agents_v9";
+    const ACTIVE_AGENT_KEY = "vanta_local_ai_active_agent_v9";
+    const BACKEND_KEY = "vanta_local_ai_backend_v9";
+    const GLOBAL_USER_PERSONA_KEY = "vanta_local_ai_user_persona_v9";
+    const THEME_KEY = "vanta_local_ai_theme_v10";
+
+    const agentSelect = document.getElementById("agentSelect");
+    const agentAvatar = document.getElementById("agentAvatar");
+    const importCardBtn = document.getElementById("importCardBtn");
+    const importCardFile = document.getElementById("importCardFile");
+    const newAgentBtn = document.getElementById("newAgentBtn");
+    const delAgentBtn = document.getElementById("delAgentBtn");
+    const backendSelect = document.getElementById("backendSelect");
+    const modelSelect = document.getElementById("modelSelect");
+    const ollamaGroup = document.getElementById("ollamaGroup");
+    const ollamaTagSelect = document.getElementById("ollamaTagSelect");
+    const refreshOllamaBtn = document.getElementById("refreshOllamaBtn");
+    const ollamaModelInput = document.getElementById("ollamaModelInput");
+    const themeSelect = document.getElementById("themeSelect");
+    const statusEl = document.getElementById("status");
+    const chatEl = document.getElementById("chat");
+    const promptEl = document.getElementById("prompt");
+    const sendBtn = document.getElementById("sendBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const importBtn = document.getElementById("importBtn");
+    const importBackupFile = document.getElementById("importBackupFile");
+    const toggleMemBtn = document.getElementById("toggleMemBtn");
+    const togglePersonaBtn = document.getElementById("togglePersonaBtn");
+    const memoryPanel = document.getElementById("memoryPanel");
+    const personaPanel = document.getElementById("personaPanel");
+    const memoryLabel = document.getElementById("memoryLabel");
+    const coreMemoryEl = document.getElementById("coreMemory");
+    const tokenHintEl = document.getElementById("tokenHint");
+    const reloadDiskBtn = document.getElementById("reloadDiskBtn");
+    const resetMemoryBtn = document.getElementById("resetMemoryBtn");
+    const importKnowledgeBtn = document.getElementById("importKnowledgeBtn");
+    const appendKnowledgeBtn = document.getElementById("appendKnowledgeBtn");
+    const importKnowledgeFile = document.getElementById("importKnowledgeFile");
+    const charNameInput = document.getElementById("charNameInput");
+    const userNameInput = document.getElementById("userNameInput");
+    const userPersonaInput = document.getElementById("userPersonaInput");
+    const scenarioInput = document.getElementById("scenarioInput");
+    const firstMesInput = document.getElementById("firstMesInput");
+    const applyPersonaBtn = document.getElementById("applyPersonaBtn");
+
+    function applyTheme(themeId) {
+      const valid = ["vanta", "guy-neon", "oled"];
+      const chosen = valid.includes(themeId) ? themeId : "vanta";
+      document.body.setAttribute("data-theme", chosen);
+      themeSelect.value = chosen;
+      localStorage.setItem(THEME_KEY, chosen);
+    }
+
+    applyTheme(localStorage.getItem(THEME_KEY) || "vanta");
+    themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+
+    function readJSON(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    }
+
+    let customAgents = readJSON(CUSTOM_AGENTS_KEY, {});
+    let personaPrefs = readJSON(GLOBAL_USER_PERSONA_KEY, {});
+    let knowledgeImportMode = "replace";
+
+    function getUserName() {
+      return (userNameInput.value || personaPrefs.userName || "User").trim();
+    }
+
+    function getAllAgents() {
+      return { ...DEFAULT_AGENTS, ...customAgents };
+    }
+
+    function rebuildAgentDropdown(selectedId) {
+      const all = getAllAgents();
+      agentSelect.innerHTML = "";
+      for (const [id, agent] of Object.entries(all)) {
+        const opt = document.createElement("option");
+        opt.value = id;
+        const badge = agent.builtIn ? "Preset" : (agent.isCard ? "Card" : "Custom");
+        opt.textContent = `${agent.name} [${badge}]`;
+        agentSelect.appendChild(opt);
+      }
+      agentSelect.value = all[selectedId] ? selectedId : "unrestricted";
+    }
+
+    let currentAgent = localStorage.getItem(ACTIVE_AGENT_KEY) || "unrestricted";
+    rebuildAgentDropdown(currentAgent);
+    currentAgent = agentSelect.value;
+
+    backendSelect.value = localStorage.getItem(BACKEND_KEY) || "ollama";
+    userNameInput.value = personaPrefs.userName || "User";
+    userPersonaInput.value = personaPrefs.userDetails || "";
+
+    let messages = [];
+    let webllmModule = null;
+    const OLLAMA_HOST_KEY = "vanta_ai_ollama_host";
+    function ollamaBase() {
+      return (localStorage.getItem(OLLAMA_HOST_KEY) || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
+    }
+    function loreKey(id) { return `vanta_ai_${id}_lore`; }
+    function getLore(id) { try { return JSON.parse(localStorage.getItem(loreKey(id)) || "[]"); } catch { return []; } }
+    function normalizeLore(raw) {
+      const list = Array.isArray(raw) ? raw : (raw && raw.entries ? (Array.isArray(raw.entries) ? raw.entries : Object.values(raw.entries)) : []);
+      return list.map(e => ({
+        keys: (e.keys || e.key || []).map(k => String(k).toLowerCase()).filter(Boolean),
+        content: e.content || "",
+        constant: !!e.constant,
+        enabled: e.enabled !== false && !e.disable
+      })).filter(e => e.content && e.enabled);
+    }
+    function buildLoreText(id, history) {
+      const lore = getLore(id); if (!lore.length) return "";
+      const scan = history.slice(-4).map(m => m.content).join("\n").toLowerCase();
+      const hits = lore.filter(e => e.constant || e.keys.some(k => scan.includes(k)));
+      if (!hits.length) return "";
+      const name = charNameInput.value.trim() || "Character";
+      return "\n\n### World / Lore\n" + hits.slice(0, 8).map(e => replaceMacros(e.content, name)).join("\n\n");
+    }
+
+    let loadedModelId = null;
+    let engine = null;
+    let isGenerating = false;
+    let ollamaAbort = null;
+
+    const storageKeys = (agentId) => ({
+      history: `vanta_ai_${agentId}_history`,
+      memory: `vanta_ai_${agentId}_memory`,
+      ollamaModel: `vanta_ai_${agentId}_ollama_model`,
+      persona: `vanta_ai_${agentId}_persona`
+    });
+
+    function replaceMacros(text, charName) {
+      if (!text) return "";
+      const reChar = new RegExp("\\{\\{char\\}\\}", "gi");
+      const reUser = new RegExp("\\{\\{user\\}\\}", "gi");
+      return text
+        .replace(reChar, charName || "Character")
+        .replace(reUser, getUserName());
+    }
+
+    let installedOllamaModels = null;
+
+    function ollamaStatus() {
+      const preset = getAllAgents()[currentAgent];
+      const tag = ollamaModelInput.value.trim() || preset.ollamaModel;
+      if (installedOllamaModels === null) {
+        statusEl.textContent = `Can't reach Ollama. Open Ollama, then press ↻. Model: ${tag}`;
+      } else if (!installedOllamaModels.some(n => n === tag || n === `${tag}:latest`)) {
+        statusEl.textContent = `${preset.name}: "${tag}" isn't downloaded yet. Run: ollama pull ${tag}`;
+      } else {
+        statusEl.textContent = `Active: ${preset.name} → Ollama (${tag})`;
+      }
+    }
+
+    function updateLastMessage(text) {
+      const bodies = chatEl.querySelectorAll(".msg-body");
+      const last = bodies[bodies.length - 1];
+      if (!last) return renderChat();
+      last.textContent = text;
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function fetchInstalledOllamaTags(quiet = true) {
+      try {
+        const res = await fetch(ollamaBase() + "/api/tags", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const models = Array.isArray(data.models) ? data.models : [];
+        installedOllamaModels = models.map(m => m.name);
+        ollamaTagSelect.innerHTML = `<option value="">Installed (${models.length})...</option>`;
+        models.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m.name;
+          opt.textContent = m.name;
+          ollamaTagSelect.appendChild(opt);
+        });
+        const currentTag = ollamaModelInput.value.trim();
+        if ([...ollamaTagSelect.options].some(o => o.value === currentTag)) {
+          ollamaTagSelect.value = currentTag;
+        }
+        if (!quiet) {
+          statusEl.textContent = `Found ${models.length} local Ollama model(s).`;
+        }
+      } catch (err) {
+        installedOllamaModels = null;
+        ollamaTagSelect.innerHTML = `<option value="">Ollama offline</option>`;
+        if (!quiet) {
+          statusEl.textContent = `Could not reach Ollama (/api/tags): ${err.message}`;
+        }
+      }
+    }
+
+    ollamaTagSelect.addEventListener("change", () => {
+      if (!ollamaTagSelect.value) return;
+      ollamaModelInput.value = ollamaTagSelect.value;
+      saveAgentState();
+      ollamaStatus();
+    });
+
+    refreshOllamaBtn.addEventListener("click", async () => {
+      await fetchInstalledOllamaTags(true);
+      ollamaStatus();
+    });
+
+    async function fetchMemoryFromDisk(agent) {
+      if (!agent || !agent.memoryFile) return null;
+      try {
+        const res = await fetch(agent.memoryFile, { cache: "no-store" });
+        if (!res.ok) return null;
+        const txt = (await res.text()).trim();
+        return txt || null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function extractCardFromPng(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+      for (let i = 0; i < 8; i++) if (bytes[i] !== sig[i]) throw new Error("Not a valid PNG file.");
+      let offset = 8;
+      const foundChunks = {};
+      const decoder = new TextDecoder("latin1");
+      while (offset + 8 <= bytes.length) {
+        const length = view.getUint32(offset);
+        const type = decoder.decode(bytes.slice(offset + 4, offset + 8));
+        const dataStart = offset + 8;
+        const dataEnd = dataStart + length;
+        if (dataEnd > bytes.length) break;
+        if (type === "tEXt") {
+          const chunkData = bytes.slice(dataStart, dataEnd);
+          const nullIdx = chunkData.indexOf(0);
+          if (nullIdx !== -1) {
+            const keyword = decoder.decode(chunkData.slice(0, nullIdx)).toLowerCase();
+            const b64Text = decoder.decode(chunkData.slice(nullIdx + 1));
+            if (keyword === "chara" || keyword === "ccv3") foundChunks[keyword] = b64Text;
+          }
+        }
+        if (type === "IEND") break;
+        offset = dataEnd + 4;
+      }
+      const b64 = foundChunks["ccv3"] || foundChunks["chara"];
+      if (!b64) throw new Error("No embedded character card metadata ('chara' or 'ccv3') found.");
+      const binStr = atob(b64.trim());
+      const utf8Bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) utf8Bytes[i] = binStr.charCodeAt(i);
+      return JSON.parse(new TextDecoder("utf-8").decode(utf8Bytes));
+    }
+
+    function makeThumbnailDataUrl(file) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 96;
+          canvas.height = 96;
+          const ctx = canvas.getContext("2d");
+          const scale = Math.max(96 / img.width, 96 / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          ctx.drawImage(img, (96 - w) / 2, (96 - h) / 2, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL("image/webp", 0.8));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+    }
+
+    function normalizeCardObject(rawObj) {
+      const data = rawObj.data || rawObj;
+      const charName = (data.name || "Imported Character").trim();
+      const sections = [];
+      const baseSystem = data.system_prompt ? replaceMacros(data.system_prompt, charName) : `You are ${charName}. Stay strictly in character at all times.`;
+      sections.push(baseSystem);
+      if (data.description) sections.push(`### Character Description\n${replaceMacros(data.description, charName)}`);
+      if (data.personality) sections.push(`### Personality\n${replaceMacros(data.personality, charName)}`);
+      if (data.scenario) sections.push(`### Scenario\n${replaceMacros(data.scenario, charName)}`);
+      if (data.mes_example) sections.push(`### Example Dialogue\n${replaceMacros(data.mes_example, charName)}`);
+      return {
+        charName,
+        scenario: replaceMacros(data.scenario || "", charName),
+        firstMes: replaceMacros((data.first_mes || "").trim(), charName),
+        systemMemory: sections.join("\n\n"),
+        lore: normalizeLore(data.character_book)
+      };
+    }
+
+    async function handleCharacterCardFile(file) {
+      try {
+        let rawCard;
+        let avatarDataUrl = null;
+        if (file.name.toLowerCase().endsWith(".png")) {
+          rawCard = await extractCardFromPng(file);
+          avatarDataUrl = await makeThumbnailDataUrl(file);
+        } else {
+          rawCard = JSON.parse(await file.text());
+          const d0 = rawCard.data || rawCard;
+          if (!d0.name && rawCard.entries) {
+            const lore = normalizeLore(rawCard);
+            const merged = getLore(currentAgent).concat(lore);
+            localStorage.setItem(loreKey(currentAgent), JSON.stringify(merged));
+            statusEl.textContent = `Lorebook added to ${getAllAgents()[currentAgent].name}: ${lore.length} entries (${merged.length} total).`;
+            return;
+          }
+        }
+        const parsed = normalizeCardObject(rawCard);
+        const id = "card_" + Date.now();
+        customAgents[id] = {
+          name: parsed.charName,
+          model: "Hermes-3-Llama-3.2-3B-q4f16_1-MLC",
+          ollamaModel: "huihui_ai/dolphin3-abliterated:8b",
+          temperature: 0.85,
+          builtIn: false,
+          isCard: true,
+          avatar: avatarDataUrl,
+          defaultPrompt: parsed.systemMemory
+        };
+        localStorage.setItem(CUSTOM_AGENTS_KEY, JSON.stringify(customAgents));
+        const keys = storageKeys(id);
+        localStorage.setItem(keys.memory, parsed.systemMemory);
+        localStorage.setItem(loreKey(id), JSON.stringify(parsed.lore));
+        localStorage.setItem(keys.persona, JSON.stringify({ charName: parsed.charName, scenario: parsed.scenario, firstMes: parsed.firstMes }));
+        const initialHistory = parsed.firstMes ? [{ role: "assistant", content: parsed.firstMes, agentName: parsed.charName }] : [];
+        localStorage.setItem(keys.history, JSON.stringify(initialHistory));
+        rebuildAgentDropdown(id);
+        await switchAgent(id);
+        statusEl.textContent = `Imported Character Card: ${parsed.charName}`;
+      } catch (err) {
+        alert("Character Card Import Failed: " + err.message);
+      }
+    }
+
+    function updateCharHint() {
+      const len = coreMemoryEl.value.length;
+      tokenHintEl.textContent = `${len.toLocaleString()} chars (~${Math.round(len / 4).toLocaleString()} tokens)`;
+    }
+
+    function saveAgentState() {
+      const keys = storageKeys(currentAgent);
+      localStorage.setItem(keys.history, JSON.stringify(messages));
+      localStorage.setItem(keys.memory, coreMemoryEl.value);
+      localStorage.setItem(keys.ollamaModel, ollamaModelInput.value.trim());
+      localStorage.setItem(keys.persona, JSON.stringify({ charName: charNameInput.value.trim(), scenario: scenarioInput.value, firstMes: firstMesInput.value }));
+      personaPrefs = { userName: userNameInput.value.trim() || "User", userDetails: userPersonaInput.value };
+      localStorage.setItem(GLOBAL_USER_PERSONA_KEY, JSON.stringify(personaPrefs));
+      updateCharHint();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderChat() {
+      chatEl.innerHTML = "";
+      const preset = getAllAgents()[currentAgent];
+      if (messages.length === 0) {
+        chatEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; margin-top:2rem;">Active Agent: <strong>${escapeHtml(preset.name)}</strong><br>Use <strong>Memory Editor</strong> or <strong>Char / User Editor</strong> above anytime.</div>`;
+        return;
+      }
+      messages.forEach((m, idx) => {
+        const div = document.createElement("div");
+        div.className = `msg ${m.role}`;
+        const label = m.role === "user" ? getUserName() : (m.agentName || preset.name);
+        const avatarHtml = (m.role === "assistant" && preset.avatar) ? `<img class="msg-avatar" src="${preset.avatar}" alt="" />` : "";
+        const isLastAssistant = (m.role === "assistant" && idx === messages.length - 1 && !isGenerating);
+        const regenBtnHtml = isLastAssistant ? `<button class="msg-btn regen" type="button" title="Regenerate this response">↻ Retry</button>` : "";
+        div.innerHTML = `
+          <div class="msg-header">
+            <div class="role-wrap">${avatarHtml}<span class="role">${escapeHtml(label)}</span></div>
+            <div class="msg-actions">
+              ${regenBtnHtml}
+              <button class="msg-btn copy-btn" type="button">Copy</button>
+            </div>
+          </div>
+          <div class="msg-body">${escapeHtml(m.content)}</div>
+        `;
+        div.querySelector(".copy-btn").addEventListener("click", (e) => {
+          navigator.clipboard.writeText(m.content);
+          e.target.textContent = "Copied!";
+          setTimeout(() => (e.target.textContent = "Copy"), 1200);
+        });
+        const regenBtn = div.querySelector(".regen");
+        if (regenBtn) {
+          regenBtn.addEventListener("click", () => regenerateLastReply());
+        }
+        chatEl.appendChild(div);
+      });
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function updateBackendUI() {
+      const isOllama = backendSelect.value === "ollama";
+      modelSelect.style.display = isOllama ? "none" : "inline-block";
+      ollamaGroup.classList.toggle("active", isOllama);
+    }
+
+    async function initActiveEngine() {
+      updateBackendUI();
+      const preset = getAllAgents()[currentAgent];
+      if (backendSelect.value === "ollama") {
+        sendBtn.disabled = false;
+        await fetchInstalledOllamaTags(true);
+        ollamaStatus();
+        return;
+      }
+      const modelId = modelSelect.value;
+      if (engine && loadedModelId === modelId) {
+        statusEl.textContent = `Active: ${preset.name} → ${modelId}`;
+        sendBtn.disabled = false;
+        return;
+      }
+      sendBtn.disabled = true;
+      modelSelect.disabled = true;
+      agentSelect.disabled = true;
+      try {
+        if (!navigator.gpu) throw new Error("This browser has no WebGPU");
+        if (!webllmModule) {
+          statusEl.textContent = "Loading WebLLM runtime...";
+          webllmModule = await import("https://esm.run/@mlc-ai/web-llm");
+        }
+        if (!engine) {
+          engine = await webllmModule.CreateMLCEngine(modelId, {
+            initProgressCallback: (report) => {
+              statusEl.textContent = `[${preset.name}] ${report.text}`;
+            }
+          });
+        } else {
+          statusEl.textContent = `Switching AI to ${modelId} for ${preset.name}...`;
+          await engine.reload(modelId);
+        }
+        loadedModelId = modelId;
+        statusEl.textContent = `Active: ${preset.name} → ${modelId}`;
+        sendBtn.disabled = false;
+      } catch (err) {
+        statusEl.textContent = `WebGPU Error: ${err.message} (Switch Engine to Local Ollama)`;
+      } finally {
+        modelSelect.disabled = false;
+        agentSelect.disabled = false;
+      }
+    }
+
+    async function switchAgent(agentId) {
+      const all = getAllAgents();
+      currentAgent = all[agentId] ? agentId : "unrestricted";
+      localStorage.setItem(ACTIVE_AGENT_KEY, currentAgent);
+      const preset = all[currentAgent];
+      const keys = storageKeys(currentAgent);
+      delAgentBtn.style.display = preset.builtIn ? "none" : "inline-block";
+      if (preset.avatar) {
+        agentAvatar.src = preset.avatar;
+        agentAvatar.style.display = "block";
+      } else {
+        agentAvatar.style.display = "none";
+      }
+      modelSelect.value = [...modelSelect.options].some(o => o.value === preset.model) ? preset.model : "Hermes-3-Llama-3.2-3B-q4f16_1-MLC";
+      ollamaModelInput.value = localStorage.getItem(keys.ollamaModel) || preset.ollamaModel;
+      if ([...ollamaTagSelect.options].some(o => o.value === ollamaModelInput.value)) {
+        ollamaTagSelect.value = ollamaModelInput.value;
+      } else {
+        ollamaTagSelect.value = "";
+      }
+      messages = readJSON(keys.history, []);
+      const savedPersona = readJSON(keys.persona, {});
+      charNameInput.value = savedPersona.charName || preset.name;
+      scenarioInput.value = savedPersona.scenario || "";
+      firstMesInput.value = savedPersona.firstMes || "";
+      let mem = localStorage.getItem(keys.memory);
+      if (mem === null) {
+        const diskMem = await fetchMemoryFromDisk(preset);
+        mem = diskMem !== null ? diskMem : preset.defaultPrompt;
+        localStorage.setItem(keys.memory, mem);
+      }
+      coreMemoryEl.value = mem;
+      memoryLabel.textContent = `${preset.name} — Core Memory Editor (${preset.memoryFile || "localStorage"}):`;
+      updateCharHint();
+      renderChat();
+      await initActiveEngine();
+    }
+
+    await switchAgent(currentAgent);
+    if (location.protocol === "file:") {
+      statusEl.textContent = "Opened as a file. Double-click launch-windows.bat (or run launch-mac-linux.sh) instead.";
+    }
+
+    toggleMemBtn.addEventListener("click", () => {
+      memoryPanel.classList.toggle("open");
+      personaPanel.classList.remove("open");
+    });
+
+    togglePersonaBtn.addEventListener("click", () => {
+      personaPanel.classList.toggle("open");
+      memoryPanel.classList.remove("open");
+    });
+
+    coreMemoryEl.addEventListener("input", saveAgentState);
+    [charNameInput, userNameInput, userPersonaInput, scenarioInput, firstMesInput].forEach(el => {
+      el.addEventListener("input", saveAgentState);
+    });
+
+    reloadDiskBtn.addEventListener("click", async () => {
+      const preset = getAllAgents()[currentAgent];
+      const diskMem = await fetchMemoryFromDisk(preset);
+      if (!diskMem) {
+        alert(`No file found at ${preset.memoryFile || "(none)"}`);
+        return;
+      }
+      coreMemoryEl.value = diskMem;
+      saveAgentState();
+      statusEl.textContent = `Reloaded memory from ${preset.memoryFile}`;
+    });
+
+    resetMemoryBtn.addEventListener("click", () => {
+      const preset = getAllAgents()[currentAgent];
+      if (!confirm(`Reset Core Memory for "${preset.name}" to its default preset?`)) return;
+      coreMemoryEl.value = preset.defaultPrompt;
+      saveAgentState();
+    });
+
+    applyPersonaBtn.addEventListener("click", () => {
+      const charName = charNameInput.value.trim() || getAllAgents()[currentAgent].name;
+      const userName = getUserName();
+      const userDetails = userPersonaInput.value.trim();
+      const scenario = scenarioInput.value.trim();
+      const firstMes = firstMesInput.value.trim();
+      const block = [
+        `Character Name: ${charName}`,
+        `User Name: ${userName}`,
+        userDetails ? `User Persona:\n${userDetails}` : "",
+        scenario ? `Scenario:\n${scenario}` : ""
+      ].filter(Boolean).join("\n\n");
+      const currentMem = coreMemoryEl.value.trim();
+      const idx = currentMem.indexOf("Character Name:");
+      if (idx !== -1) {
+        const rest = currentMem.slice(idx);
+        const endMatch = rest.search(/\n\n###|\n\n---/);
+        coreMemoryEl.value = endMatch !== -1 ? currentMem.slice(0, idx) + block + rest.slice(endMatch) : currentMem.slice(0, idx) + block;
+      } else {
+        coreMemoryEl.value = `${block}\n\n---\n\n${currentMem}`;
+      }
+      if (firstMes && messages.length === 0) {
+        messages.push({ role: "assistant", content: replaceMacros(firstMes, charName), agentName: charName });
+      }
+      saveAgentState();
+      renderChat();
+      statusEl.textContent = `Applied persona for ${charName} & ${userName}`;
+    });
+
+    importCardBtn.addEventListener("click", () => importCardFile.click());
+
+    document.getElementById("ollamaHostBtn").addEventListener("click", async () => {
+      const v = prompt("Ollama address.\nThis device: http://127.0.0.1:11434\nAnother PC: http://192.168.x.x:11434 or its Tailscale address", ollamaBase());
+      if (v === null) return;
+      localStorage.setItem(OLLAMA_HOST_KEY, v.trim() || "http://127.0.0.1:11434");
+      await fetchInstalledOllamaTags(false);
+      ollamaStatus();
+    });
+
+    // App shell bridge: theme sync + import bundled cards
+    window.addEventListener("message", async (e) => {
+      if (e.origin !== location.origin && location.origin !== "null") return;
+      const m = e.data || {};
+      if (m.type === "vanta-theme") applyTheme(m.theme);
+      if (m.type === "vanta-import-card" && m.url) {
+        try {
+          const blob = await (await fetch(m.url)).blob();
+          await handleCharacterCardFile(new File([blob], m.url.split("/").pop(), { type: blob.type }));
+        } catch (err) { alert("Could not load card: " + err.message); }
+      }
+    });
+    importCardFile.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (file) await handleCharacterCardFile(file);
+      importCardFile.value = "";
+    });
+
+    document.body.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      document.body.classList.add("drag-over");
+    });
+
+    document.body.addEventListener("dragleave", () => document.body.classList.remove("drag-over"));
+
+    document.body.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      document.body.classList.remove("drag-over");
+      const file = e.dataTransfer.files[0];
+      if (file && (file.name.toLowerCase().endsWith(".png") || file.name.toLowerCase().endsWith(".json"))) {
+        await handleCharacterCardFile(file);
+      }
+    });
+
+    agentSelect.addEventListener("change", () => {
+      if (!isGenerating) switchAgent(agentSelect.value);
+    });
+
+    newAgentBtn.addEventListener("click", async () => {
+      if (isGenerating) return;
+      const name = prompt("Name your new AI agent:");
+      if (!name || !name.trim()) return;
+      const id = "custom_" + Date.now();
+      customAgents[id] = {
+        name: name.trim(),
+        model: modelSelect.value,
+        ollamaModel: ollamaModelInput.value.trim() || "huihui_ai/dolphin3-abliterated:8b",
+        temperature: 0.75,
+        builtIn: false,
+        defaultPrompt: `You are ${name.trim()}. Follow the knowledge and instructions stored in your Core Memory.`
+      };
+      localStorage.setItem(CUSTOM_AGENTS_KEY, JSON.stringify(customAgents));
+      rebuildAgentDropdown(id);
+      memoryPanel.classList.add("open");
+      await switchAgent(id);
+    });
+
+    delAgentBtn.addEventListener("click", async () => {
+      const preset = getAllAgents()[currentAgent];
+      if (!preset || preset.builtIn) return;
+      if (!confirm(`Delete "${preset.name}" and its saved memory?`)) return;
+      const keys = storageKeys(currentAgent);
+      [keys.history, keys.memory, keys.ollamaModel, keys.persona].forEach(k => localStorage.removeItem(k));
+      delete customAgents[currentAgent];
+      localStorage.setItem(CUSTOM_AGENTS_KEY, JSON.stringify(customAgents));
+      rebuildAgentDropdown("unrestricted");
+      await switchAgent("unrestricted");
+    });
+
+    backendSelect.addEventListener("change", async () => {
+      if (isGenerating) return;
+      localStorage.setItem(BACKEND_KEY, backendSelect.value);
+      renderChat();
+      await initActiveEngine();
+    });
+
+    modelSelect.addEventListener("change", async () => {
+      if (isGenerating) return;
+      if (customAgents[currentAgent]) {
+        customAgents[currentAgent].model = modelSelect.value;
+        localStorage.setItem(CUSTOM_AGENTS_KEY, JSON.stringify(customAgents));
+      }
+      renderChat();
+      await initActiveEngine();
+    });
+
+    ollamaModelInput.addEventListener("input", () => {
+      saveAgentState();
+      if (backendSelect.value === "ollama") {
+        ollamaStatus();
+      }
+    });
+
+    importKnowledgeBtn.addEventListener("click", () => {
+      knowledgeImportMode = "replace";
+      importKnowledgeFile.click();
+    });
+
+    appendKnowledgeBtn.addEventListener("click", () => {
+      knowledgeImportMode = "append";
+      importKnowledgeFile.click();
+    });
+
+    importKnowledgeFile.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const rawText = await file.text();
+        let extracted = rawText;
+        if (file.name.toLowerCase().endsWith(".json")) {
+          const obj = JSON.parse(rawText);
+          extracted = typeof obj.coreMemory === "string" ? obj.coreMemory : normalizeCardObject(obj).systemMemory;
+        }
+        coreMemoryEl.value = (knowledgeImportMode === "append" && coreMemoryEl.value.trim())
+          ? `${coreMemoryEl.value.trim()}\n\n---\n\n${extracted.trim()}`
+          : extracted.trim();
+        saveAgentState();
+      } catch (err) {
+        alert("Could not read knowledge file: " + err.message);
+      }
+      importKnowledgeFile.value = "";
+    });
+
+    async function streamAssistantResponse() {
+      if (isGenerating) return;
+      if (backendSelect.value === "webllm" && !engine) return;
+      isGenerating = true;
+      sendBtn.style.display = "none";
+      stopBtn.style.display = "inline-block";
+      modelSelect.disabled = true;
+      agentSelect.disabled = true;
+      backendSelect.disabled = true;
+      const preset = getAllAgents()[currentAgent];
+      const aiMsg = { role: "assistant", content: "...", agentName: charNameInput.value.trim() || preset.name };
+      messages.push(aiMsg);
+      renderChat();
+      const recentHistory = messages.slice(0, -1).slice(-20).map(m => ({ role: m.role, content: m.content }));
+      const systemPrompt = { role: "system", content: (coreMemoryEl.value.trim() || preset.defaultPrompt) + buildLoreText(currentAgent, recentHistory) };
+      try {
+        if (backendSelect.value === "ollama") {
+          ollamaAbort = new AbortController();
+          const modelTag = ollamaModelInput.value.trim() || preset.ollamaModel;
+          const res = await fetch(ollamaBase() + "/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ollamaAbort.signal,
+            body: JSON.stringify({
+              model: modelTag,
+              messages: [systemPrompt, ...recentHistory],
+              stream: true,
+              options: { temperature: preset.temperature }
+            })
+          });
+          if (!res.ok) {
+            const detail = await res.text().catch(() => "");
+            throw new Error(`HTTP ${res.status} ${detail.slice(0, 200)} (is Ollama running, and is "${modelTag}" downloaded?)`);
+          }
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let fullReply = "";
+          let buffer = "";
+          const handleLine = (line) => {
+            if (!line.trim()) return;
+            const json = JSON.parse(line);
+            if (json.error) throw new Error(json.error);
+            if (json.message && json.message.content) {
+              fullReply += json.message.content;
+              aiMsg.content = fullReply;
+              updateLastMessage(aiMsg.content);
+            }
+          };
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop();
+            lines.forEach(handleLine);
+          }
+          handleLine(buffer + decoder.decode());
+        } else {
+          const chunks = await engine.chat.completions.create({
+            messages: [systemPrompt, ...recentHistory],
+            stream: true,
+            temperature: preset.temperature
+          });
+          let fullReply = "";
+          for await (const chunk of chunks) {
+            fullReply += chunk.choices[0]?.delta?.content || "";
+            aiMsg.content = fullReply;
+            updateLastMessage(aiMsg.content);
+          }
+        }
+        saveAgentState();
+      } catch (err) {
+        if (aiMsg.content === "...") aiMsg.content = `[Stopped / Error: ${err.message}]`;
+        saveAgentState();
+        renderChat();
+      } finally {
+        isGenerating = false;
+        ollamaAbort = null;
+        sendBtn.style.display = "inline-block";
+        stopBtn.style.display = "none";
+        modelSelect.disabled = false;
+        agentSelect.disabled = false;
+        backendSelect.disabled = false;
+        renderChat();
+        promptEl.focus();
+      }
+    }
+
+    async function sendMessage() {
+      const text = promptEl.value.trim();
+      if (!text || isGenerating) return;
+      promptEl.value = "";
+      messages.push({ role: "user", content: text });
+      saveAgentState();
+      renderChat();
+      await streamAssistantResponse();
+    }
+
+    async function regenerateLastReply() {
+      if (isGenerating || messages.length === 0) return;
+      if (messages[messages.length - 1].role === "assistant") {
+        messages.pop();
+        saveAgentState();
+        renderChat();
+        await streamAssistantResponse();
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    stopBtn.addEventListener("click", () => {
+      if (!isGenerating) return;
+      if (backendSelect.value === "ollama" && ollamaAbort) ollamaAbort.abort();
+      else if (engine) engine.interruptGenerate();
+    });
+
+    promptEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      const preset = getAllAgents()[currentAgent];
+      if (!confirm(`Clear chat history for "${preset.name}"?`)) return;
+      messages = [];
+      saveAgentState();
+      renderChat();
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const payload = {
+        agent: currentAgent,
+        backend: backendSelect.value,
+        model: backendSelect.value === "ollama" ? ollamaModelInput.value : modelSelect.value,
+        coreMemory: coreMemoryEl.value,
+        persona: {
+          charName: charNameInput.value,
+          userName: userNameInput.value,
+          userDetails: userPersonaInput.value,
+          scenario: scenarioInput.value,
+          firstMes: firstMesInput.value
+        },
+        messages
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `local-ai-${currentAgent}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener("click", () => importBackupFile.click());
+    importBackupFile.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data)) messages = data;
+        else if (data && Array.isArray(data.messages)) {
+          messages = data.messages;
+          if (typeof data.coreMemory === "string") coreMemoryEl.value = data.coreMemory;
+          if (data.persona) {
+            charNameInput.value = data.persona.charName || charNameInput.value;
+            userNameInput.value = data.persona.userName || userNameInput.value;
+            userPersonaInput.value = data.persona.userDetails || userPersonaInput.value;
+            scenarioInput.value = data.persona.scenario || scenarioInput.value;
+            firstMesInput.value = data.persona.firstMes || firstMesInput.value;
+          }
+        }
+        saveAgentState();
+        renderChat();
+      } catch {
+        alert("Invalid JSON backup file.");
+      }
+      importBackupFile.value = "";
+    });
+  </script>
+</body>
+</html>

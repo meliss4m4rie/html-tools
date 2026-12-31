@@ -1,0 +1,31 @@
+# category|name|tier|size|tag
+Unrestricted|Dolphin 3.0 8B abliterated (default)|Medium|4.9 GB|huihui_ai/dolphin3-abliterated:8b
+Unrestricted|Dolphin 3.0 8B|Medium|4.9 GB|dolphin3:8b
+Unrestricted|Qwen 2.5 7B abliterated|Medium|4.7 GB|huihui_ai/qwen2.5-abliterate:7b
+Unrestricted|Llama 3.2 3B abliterated|Light|2.0 GB|huihui_ai/llama3.2-abliterate:3b
+Unrestricted|Dolphin Mistral 24B Venice|Heavy|14 GB|hf.co/bartowski/cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-GGUF:Q4_K_M
+Roleplay|Dolphin 3.0 8B abliterated (default)|Medium|4.9 GB|huihui_ai/dolphin3-abliterated:8b
+Roleplay|Stheno v3.2 8B|Medium|4.9 GB|hf.co/bartowski/L3-8B-Stheno-v3.2-GGUF:Q4_K_M
+Roleplay|Lumimaid v0.2 8B|Medium|4.9 GB|hf.co/mradermacher/Lumimaid-v0.2-8B-GGUF:Q4_K_M
+Roleplay|NemoMix Unleashed 12B|Heavy|7.5 GB|hf.co/bartowski/NemoMix-Unleashed-12B-GGUF:Q4_K_M
+General|Qwen 3 8B (default)|Medium|5.2 GB|qwen3:8b
+General|Qwen 3 4B|Light|2.5 GB|qwen3:4b
+General|Gemma 3 4B|Light|3.3 GB|gemma3:4b
+General|Llama 3.2 3B|Light|2.0 GB|llama3.2:3b
+General|Mistral 7B|Medium|4.1 GB|mistral:7b
+General|Gemma 3 12B|Heavy|8.1 GB|gemma3:12b
+General|gpt-oss 20B|Heavy|14 GB|gpt-oss:20b
+Coding|Qwen 3 8B (default)|Medium|5.2 GB|qwen3:8b
+Coding|Qwen 2.5 Coder 7B|Medium|4.7 GB|qwen2.5-coder:7b
+Coding|Qwen 2.5 Coder 1.5B|Light|1.0 GB|qwen2.5-coder:1.5b
+Coding|DeepSeek R1 8B|Medium|5.2 GB|deepseek-r1:8b
+Coding|Qwen 2.5 Coder 14B|Heavy|9.0 GB|qwen2.5-coder:14b
+Coding|Qwen 3 Coder 30B|Heavy|19 GB|qwen3-coder:30b
+Creative|Dolphin 3.0 8B abliterated (default)|Medium|4.9 GB|huihui_ai/dolphin3-abliterated:8b
+Creative|Llama 3.1 8B|Medium|4.9 GB|llama3.1:8b
+Creative|Mistral Nemo 12B|Heavy|7.1 GB|mistral-nemo:12b
+Creative|Gemma 3 12B|Heavy|8.1 GB|gemma3:12b
+Tiny|Phi-4 Mini 3.8B|Light|2.5 GB|phi4-mini:3.8b
+Tiny|Gemma 3n E4B|Medium|7.5 GB|gemma3n:e4b
+Tiny|SmolLM2 1.7B|Light|1.8 GB|smollm2:1.7b
+Tiny|Gemma 3 1B|Light|0.8 GB|gemma3:1b

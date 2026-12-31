@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vanta Image Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239b5de5'/%3E%3Cstop offset='1' stop-color='%23f15bb5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%230a0a10' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M16 44l10-14 8 10 6-7 8 11z' fill='%2300f5d4'/%3E%3Ccircle cx='42' cy='22' r='5' fill='%23f15bb5'/%3E%3C/svg%3E">
+<style>
+  body{--bg-main:#0a0a10;--bg-surface:#12121c;--bg-control:#1a1a28;--bg-input:#141420;--text:#e8e3f5;--muted:#9a93b3;--border:#2c2540;--accent-primary:#9b5de5;--accent-primary-hover:#8444d1;--accent-secondary:#00f5d4;--accent-highlight:#f15bb5;--glow:0 0 12px rgba(155,93,229,.45)}
+  body[data-theme="guy-neon"]{--bg-main:#060911;--bg-surface:#0c1220;--bg-control:#111b2e;--bg-input:#0e1626;--text:#dff6ff;--muted:#86a3bd;--border:#1b2d48;--accent-primary:#00a8ff;--accent-primary-hover:#0088d1;--accent-secondary:#39ff14;--accent-highlight:#00e5ff;--glow:0 0 12px rgba(0,168,255,.45)}
+  body[data-theme="oled"]{--bg-main:#000;--bg-surface:#000;--bg-control:#080808;--bg-input:#050505;--text:#f4f4f5;--muted:#8b8b93;--border:#1c1c1f;--accent-primary:#d4d4d8;--accent-primary-hover:#fff;--accent-secondary:#00f5d4;--accent-highlight:#fff;--glow:none}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg-main);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  header{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--bg-surface);border-bottom:1px solid var(--accent-secondary);position:sticky;top:0;z-index:5}
+  h1{font-size:1.1rem;margin:0;color:var(--accent-highlight);text-shadow:var(--glow);flex:1}
+  main{max-width:900px;margin:0 auto;padding:12px;display:grid;gap:12px}
+  .card{background:var(--bg-surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+  label{display:block;font-size:.78rem;color:var(--muted);margin:8px 0 4px}
+  input,select,textarea,button{font:inherit;color:var(--text)}
+  input,select,textarea{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:10px;padding:10px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-secondary);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent-secondary) 30%,transparent)}
+  textarea{min-height:84px;resize:vertical}
+  button{background:var(--bg-control);border:1px solid var(--accent-primary);border-radius:10px;padding:10px 14px;cursor:pointer}
+  button:hover{border-color:var(--accent-highlight)}
+  button.primary{background:var(--accent-primary);color:#000;font-weight:700;border:none;box-shadow:var(--glow)}
+  button.primary:hover{background:var(--accent-primary-hover)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:120px}
+  .tabs{display:flex;gap:6px}
+  .tabs button{flex:1;font-size:.85rem;padding:8px}
+  .tabs button.active{border-color:var(--accent-secondary);color:var(--accent-secondary);box-shadow:var(--glow)}
+  .hint{font-size:.78rem;color:var(--muted);line-height:1.4}
+  .hint code{color:var(--accent-secondary)}
+  #status{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;color:var(--accent-secondary);white-space:pre-wrap;max-height:140px;overflow:auto}
+  .bar{height:6px;background:var(--bg-control);border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent-primary),var(--accent-highlight));transition:width .2s}
+  #gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+  .tile{position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg-control)}
+  .tile img{width:100%;display:block;aspect-ratio:1;object-fit:cover;cursor:zoom-in}
+  .tile .acts{display:flex}
+  .tile .acts button{flex:1;border:none;border-radius:0;padding:6px;font-size:.75rem;background:transparent}
+  .tile .cap{font-size:.7rem;color:var(--muted);padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #viewer{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+  #viewer img{max-width:100%;max-height:100%;border:1px solid var(--accent-secondary);border-radius:10px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body data-theme="vanta">
+<header>
+  <h1>✧ Vanta Image Studio</h1>
+  <select id="theme" style="width:auto">
+    <option value="vanta">Vanta Neon</option>
+    <option value="guy-neon">Cyber Neon</option>
+    <option value="oled">OLED Black</option>
+  </select>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tabs" id="engineTabs">
+      <button data-engine="phone" class="active">On this phone</button>
+      <button data-engine="comfy">ComfyUI</button>
+      <button data-engine="a1111">A1111 / Forge</button>
+    </div>
+
+    <div id="eng-phone">
+      <p class="hint">Runs SD-Turbo right in your browser on the GPU (WebGPU). The first run downloads about 2.4 GB once, then it's cached and works offline. You'll get 512×512 images in one step. Use Chrome, and close other heavy apps first.</p>
+      <button id="loadPhone">Load on-phone model</button>
+    </div>
+
+    <div id="eng-comfy" class="hidden">
+      <label>ComfyUI address (Dylan's tower)</label>
+      <input id="comfyUrl" placeholder="http://192.168.1.50:8188">
+      <div class="row" style="margin-top:8px">
+        <button id="comfyConnect">Connect ↻</button>
+      </div>
+      <label>Checkpoint</label>
+      <select id="comfyModel"><option value="">Connect first</option></select>
+      <p class="hint">On the tower, start it with <code>python main.py --listen 0.0.0.0 --enable-cors-header "*"</code>. Use home Wi-Fi or Tailscale, and never forward the port to the internet.</p>
+    </div>
+
+    <div id="eng-a1111" class="hidden">
+      <label>A1111 / Forge address</label>
+      <input id="a1111Url" placeholder="http://192.168.1.50:7860">
+      <div class="row" style="margin-top:8px"><button id="a1111Connect">Connect ↻</button></div>
+      <label>Checkpoint</label>
+      <select id="a1111Model"><option value="">Connect first</option></select>
+      <p class="hint">Start it with <code>--api --listen --cors-allow-origins=*</code></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <label>Prompt</label>
+    <textarea id="prompt" placeholder="y2k pixel doll, glitter, pastel goth, neon purple background"></textarea>
+    <div id="advanced">
+      <label>Negative prompt</label>
+      <input id="negative" placeholder="blurry, lowres, watermark, extra fingers">
+      <div class="row">
+        <div><label>Width</label><select id="width"><option>512</option><option>640</option><option>768</option><option>1024</option></select></div>
+        <div><label>Height</label><select id="height"><option>512</option><option>640</option><option>768</option><option>1024</option></select></div>
+        <div><label>Steps</label><input id="steps" type="number" min="1" max="80" value="20"></div>
+        <div><label>CFG</label><input id="cfg" type="number" step="0.5" min="1" max="20" value="7"></div>
+        <div><label>Seed (-1 random)</label><input id="seed" type="number" value="-1"></div>
+        <div><label>How many</label><input id="count" type="number" min="1" max="8" value="1"></div>
+      </div>
+    </div>
+    <p class="hint" id="phoneNote">On this phone: size is fixed at 512, with 1 step and no negative prompt. That's how SD-Turbo works.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="go">✦ Generate</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+    <div class="bar"><div id="prog"></div></div>
+    <div id="status">Ready.</div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="align-items:center">
+      <strong style="flex:3">Gallery</strong>
+      <button id="clearGal" style="flex:1">Clear</button>
+    </div>
+    <div id="gallery" style="margin-top:10px"></div>
+  </section>
+</main>
+<div id="viewer"><img alt="full size"></div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('vimg.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem('vimg.'+k, JSON.stringify(v)); } catch {} }
+};
+const log = (m, reset) => { const s = $('status'); s.textContent = reset ? m : (s.textContent + '\n' + m); s.scrollTop = s.scrollHeight; };
+const prog = p => { $('prog').style.width = Math.max(0, Math.min(100, p)) + '%'; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let engine = store.get('engine', 'phone');
+let stopFlag = false;
+
+// ---------- theme ----------
+function applyTheme(t){ document.body.dataset.theme = t; $('theme').value = t; store.set('theme', t); }
+$('theme').onchange = e => applyTheme(e.target.value);
+applyTheme(store.get('theme', 'vanta'));
+
+// ---------- saved fields ----------
+['comfyUrl','a1111Url','prompt','negative','width','height','steps','cfg','seed','count'].forEach(id => {
+  const v = store.get('f.'+id, null); if (v !== null) $(id).value = v;
+  $(id).addEventListener('change', () => store.set('f.'+id, $(id).value));
+});
+
+// ---------- engine tabs ----------
+function setEngine(e){
+  engine = e; store.set('engine', e);
+  document.querySelectorAll('#engineTabs button').forEach(b => b.classList.toggle('active', b.dataset.engine === e));
+  ['phone','comfy','a1111'].forEach(x => $('eng-'+x).classList.toggle('hidden', x !== e));
+  $('advanced').classList.toggle('hidden', e === 'phone');
+  $('phoneNote').classList.toggle('hidden', e !== 'phone');
+}
+document.querySelectorAll('#engineTabs button').forEach(b => b.onclick = () => setEngine(b.dataset.engine));
+setEngine(engine);
+
+function baseUrl(id){ return ($(id).value.trim() || $(id).placeholder).replace(/\/+$/, ''); }
+function netHint(e){
+  let m = String(e && e.message || e);
+  if (location.protocol === 'https:' && /^http:/.test(baseUrl(engine === 'comfy' ? 'comfyUrl' : 'a1111Url')))
+    m += '\nThis page is on https, so the browser blocks plain http addresses. Open the file locally, or use a Tailscale https address (tailscale serve).';
+  else m += '\nCheck: same Wi-Fi or Tailscale, the server is running, and CORS is on (see the hint above).';
+  return m;
+}
+
+// ---------- gallery (IndexedDB) ----------
+const dbP = new Promise((res, rej) => {
+  const r = indexedDB.open('vanta-image', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('imgs', { keyPath: 'id', autoIncrement: true });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function dbTx(mode, fn){ const db = await dbP; return new Promise((res, rej) => { const tx = db.transaction('imgs', mode); const st = tx.objectStore('imgs'); const out = fn(st); tx.oncomplete = () => res(out && out.result !== undefined ? out.result : out); tx.onerror = () => rej(tx.error); }); }
+async function saveImg(blob, meta){ await dbTx('readwrite', st => st.add({ blob, ...meta, at: Date.now() })); renderGallery(); }
+async function renderGallery(){
+  const all = await dbTx('readonly', st => st.getAll());
+  const g = $('gallery'); g.innerHTML = '';
+  all.reverse().forEach(it => {
+    const url = URL.createObjectURL(it.blob);
+    const d = document.createElement('div'); d.className = 'tile';
+    d.innerHTML = `<img alt=""><div class="cap"></div><div class="acts"><button data-a="save">Save</button><button data-a="reuse">Reuse</button><button data-a="del">✕</button></div>`;
+    d.querySelector('img').src = url;
+    d.querySelector('.cap').textContent = `${it.engine} · ${it.prompt}`;
+    d.querySelector('img').onclick = () => { $('viewer').querySelector('img').src = url; $('viewer').style.display = 'flex'; };
+    d.querySelector('[data-a=save]').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = `vanta-${it.id}.png`; a.click(); };
+    d.querySelector('[data-a=reuse]').onclick = () => { $('prompt').value = it.prompt; if (it.negative) $('negative').value = it.negative; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    d.querySelector('[data-a=del]').onclick = async () => { await dbTx('readwrite', st => st.delete(it.id)); renderGallery(); };
+    g.appendChild(d);
+  });
+}
+$('viewer').onclick = () => $('viewer').style.display = 'none';
+$('clearGal').onclick = async () => { if (confirm('Delete every image in the gallery?')) { await dbTx('readwrite', st => st.clear()); renderGallery(); } };
+renderGallery();
+
+function randSeed(){ const s = parseInt($('seed').value, 10); return (isNaN(s) || s < 0) ? Math.floor(Math.random() * 2 ** 31) : s; }
+
+// ================= ON-PHONE: SD-Turbo via onnxruntime-web WebGPU =================
+const SD_BASE = 'https://huggingface.co/schmuell/sd-turbo-ort-web/resolve/main';
+const SD_MODELS = {
+  text_encoder: { url: 'text_encoder/model.onnx', size: 1700, opt: { freeDimensionOverrides: { batch_size: 1 } } },
+  unet: { url: 'unet/model.onnx', size: 640, opt: { freeDimensionOverrides: { batch_size: 1, num_channels: 4, height: 64, width: 64, sequence_length: 77 } } },
+  vae_decoder: { url: 'vae_decoder/model.onnx', size: 95, opt: { freeDimensionOverrides: { batch_size: 1, num_channels_latent: 4, height_latent: 64, width_latent: 64 } } }
+};
+let ort, tokenizer, phoneReady = false, phoneLoading = null;
+const SIGMA = 14.6146, VAE_SCALE = 0.18215;
+
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); }); }
+
+async function fetchCached(url, label, sizeMB){
+  let cache = null;
+  try { cache = await caches.open('vanta-sd-turbo'); const hit = await cache.match(url); if (hit) { log(`${label}: cached`); return await hit.arrayBuffer(); } } catch {}
+  log(`${label}: downloading ~${sizeMB} MB…`);
+  const r = await fetch(url); if (!r.ok) throw new Error(`${label}: HTTP ${r.status}`);
+  const total = +r.headers.get('content-length') || sizeMB * 1048576;
+  const reader = r.body.getReader(); const chunks = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; prog(got / total * 100); }
+  const blob = new Blob(chunks);
+  if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) { log(`(couldn't cache ${label}: storage full?)`); } }
+  return await blob.arrayBuffer();
+}
+
+async function loadPhone(){
+  if (phoneReady) return; if (phoneLoading) return phoneLoading;
+  phoneLoading = (async () => {
+    log('Checking WebGPU…', true);
+    if (!('gpu' in navigator)) throw new Error('WebGPU isn\'t available in this browser. Use Chrome on Android (version 121 or newer).');
+    const adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) throw new Error('No GPU adapter found.');
+    if (!adapter.features.has('shader-f16')) throw new Error('This GPU or browser lacks WebGPU fp16, which SD-Turbo needs. Try updating Chrome.');
+    if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch {} }
+    await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js');
+    ort = window.ort; ort.env.wasm.numThreads = 1; ort.env.wasm.simd = true;
+    const { AutoTokenizer, env } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js');
+    env.allowLocalModels = false;
+    tokenizer = await AutoTokenizer.from_pretrained('Xenova/clip-vit-base-patch16');
+    tokenizer.pad_token_id = 0;
+    const base = {
+      executionProviders: ['webgpu'], enableMemPattern: false, enableCpuMemArena: false,
+      extra: { session: { disable_prepacking: '1', use_device_allocator_for_initializers: '1', use_ort_model_bytes_directly: '1', use_ort_model_bytes_for_initializers: '1' } }
+    };
+    for (const [name, m] of Object.entries(SD_MODELS)) {
+      const bytes = await fetchCached(`${SD_BASE}/${m.url}`, name, m.size);
+      log(`${name}: starting on GPU…`);
+      const o = { ...base, ...m.opt };
+      if (name === 'text_encoder') o.preferredOutputLocation = { last_hidden_state: 'gpu-buffer' };
+      m.sess = await ort.InferenceSession.create(bytes, o);
+    }
+    prog(0); phoneReady = true; log('On-phone model ready ✓');
+  })();
+  try { await phoneLoading; } catch (e) { phoneLoading = null; throw e; }
+}
+
+function randn(n, scale, seed){
+  let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const d = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const u = Math.max(rnd(), 1e-7), v = rnd(); d[i] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * scale; }
+  return d;
+}
+
+async function genPhone(prompt, count){
+  await loadPhone();
+  const { input_ids } = await tokenizer(prompt, { padding: true, max_length: 77, truncation: true, return_tensor: false });
+  const { last_hidden_state } = await SD_MODELS.text_encoder.sess.run({ input_ids: new ort.Tensor('int32', input_ids, [1, input_ids.length]) });
+  try {
+    for (let j = 0; j < count && !stopFlag; j++) {
+      const seed = randSeed() + j;
+      const shape = [1, 4, 64, 64], n = 4 * 64 * 64;
+      const lat = randn(n, SIGMA, seed);
+      const div = Math.sqrt(SIGMA * SIGMA + 1);
+      const inp = new Float32Array(n); for (let i = 0; i < n; i++) inp[i] = lat[i] / div;
+      const t0 = performance.now();
+      const { out_sample } = await SD_MODELS.unet.sess.run({
+        sample: new ort.Tensor(inp, shape), timestep: new ort.Tensor('int64', [999n], [1]), encoder_hidden_states: last_hidden_state
+      });
+      const o = out_sample.data, next = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const pred = lat[i] - SIGMA * o[i]; next[i] = pred / VAE_SCALE; }
+      const { sample } = await SD_MODELS.vae_decoder.sess.run({ latent_sample: new ort.Tensor(next, shape) });
+      const px = sample.data; for (let i = 0; i < px.length; i++) px[i] = Math.min(1, Math.max(0, px[i] / 2 + 0.5));
+      const img = sample.toImageData({ tensorLayout: 'NCHW', format: 'RGB' });
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      await saveImg(blob, { engine: 'phone', prompt, seed });
+      log(`Image ${j + 1}/${count} in ${((performance.now() - t0) / 1000).toFixed(1)}s (seed ${seed})`);
+      prog((j + 1) / count * 100);
+    }
+  } finally { if (last_hidden_state.dispose) last_hidden_state.dispose(); }
+}
+$('loadPhone').onclick = async () => { try { await loadPhone(); } catch (e) { log('✗ ' + e.message); } };
+
+// ================= ComfyUI =================
+async function comfyConnect(){
+  const u = baseUrl('comfyUrl'); log('Connecting to ComfyUI…', true);
+  const r = await fetch(`${u}/object_info/CheckpointLoaderSimple`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  const list = j.CheckpointLoaderSimple.input.required.ckpt_name[0] || [];
+  const sel = $('comfyModel'); sel.innerHTML = '';
+  list.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
+  const saved = store.get('comfyModel', ''); if (list.includes(saved)) sel.value = saved;
+  log(list.length ? `Connected ✓ ${list.length} checkpoint(s)` : 'Connected, but no checkpoints are in models/checkpoints.');
+}
+$('comfyConnect').onclick = () => comfyConnect().catch(e => log('✗ ' + netHint(e)));
+$('comfyModel').onchange = e => store.set('comfyModel', e.target.value);
+
+async function genComfy(p){
+  const u = baseUrl('comfyUrl'); const ckpt = $('comfyModel').value;
+  if (!ckpt) throw new Error('Tap Connect and pick a checkpoint first.');
+  for (let j = 0; j < p.count && !stopFlag; j++) {
+    const seed = p.seed + j;
+    const wf = {
+      '4': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: ckpt } },
+      '5': { class_type: 'EmptyLatentImage', inputs: { width: p.w, height: p.h, batch_size: 1 } },
+      '6': { class_type: 'CLIPTextEncode', inputs: { text: p.prompt, clip: ['4', 1] } },
+      '7': { class_type: 'CLIPTextEncode', inputs: { text: p.negative, clip: ['4', 1] } },
+      '3': { class_type: 'KSampler', inputs: { seed, steps: p.steps, cfg: p.cfg, sampler_name: 'euler_ancestral', scheduler: 'normal', denoise: 1, model: ['4', 0], positive: ['6', 0], negative: ['7', 0], latent_image: ['5', 0] } },
+      '8': { class_type: 'VAEDecode', inputs: { samples: ['3', 0], vae: ['4', 2] } },
+      '9': { class_type: 'SaveImage', inputs: { filename_prefix: 'vanta', images: ['8', 0] } }
+    };
+    const r = await fetch(`${u}/prompt`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: wf, client_id: 'vanta-image' }) });
+    const jr = await r.json().catch(() => ({}));
+    if (!r.ok || !jr.prompt_id) throw new Error('ComfyUI rejected the job: ' + JSON.stringify(jr.error || jr.node_errors || jr).slice(0, 300));
+    log(`Queued ${j + 1}/${p.count}…`);
+    let out = null; const t0 = Date.now();
+    while (!out && !stopFlag) {
+      await sleep(1000);
+      prog(Math.min(95, ((j + Math.min(0.95, (Date.now() - t0) / 60000)) / p.count) * 100));
+      const h = await (await fetch(`${u}/history/${jr.prompt_id}`)).json();
+      const e = h[jr.prompt_id];
+      if (e && e.status && e.status.status_str === 'error') throw new Error('ComfyUI error, check the tower console.');
+      if (e && e.outputs && e.outputs['9']) out = e.outputs['9'].images[0];
+    }
+    if (stopFlag) { fetch(`${u}/interrupt`, { method: 'POST' }).catch(() => {}); break; }
+    const q = new URLSearchParams({ filename: out.filename, subfolder: out.subfolder || '', type: out.type || 'output' });
+    const blob = await (await fetch(`${u}/view?${q}`)).blob();
+    await saveImg(blob, { engine: 'comfy', prompt: p.prompt, negative: p.negative, seed });
+    log(`Image ${j + 1}/${p.count} done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+    prog((j + 1) / p.count * 100);
+  }
+}
+
+// ================= A1111 / Forge =================
+async function a1111Connect(){
+  const u = baseUrl('a1111Url'); log('Connecting to A1111…', true);
+  const r = await fetch(`${u}/sdapi/v1/sd-models`); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const list = await r.json(); const sel = $('a1111Model'); sel.innerHTML = '';
+  list.forEach(m => { const o = document.createElement('option'); o.value = m.title; o.textContent = m.model_name; sel.appendChild(o); });
+  const saved = store.get('a1111Model', ''); if (list.some(m => m.title === saved)) sel.value = saved;
+  log(`Connected ✓ ${list.length} model(s)`);
+}
+$('a1111Connect').onclick = () => a1111Connect().catch(e => log('✗ ' + netHint(e)));
+$('a1111Model').onchange = e => store.set('a1111Model', e.target.value);
+
+async function genA1111(p){
+  const u = baseUrl('a1111Url');
+  const body = { prompt: p.prompt, negative_prompt: p.negative, steps: p.steps, cfg_scale: p.cfg, width: p.w, height: p.h, seed: p.seed, batch_size: 1, n_iter: p.count, sampler_name: 'Euler a' };
+  if ($('a1111Model').value) body.override_settings = { sd_model_checkpoint: $('a1111Model').value };
+  const tick = setInterval(async () => { try { const pr = await (await fetch(`${u}/sdapi/v1/progress`)).json(); prog(pr.progress * 100); } catch {} }, 1500);
+  try {
+    const r = await fetch(`${u}/sdapi/v1/txt2img`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    const j = await r.json();
+    for (const b64 of j.images) { const blob = await (await fetch('data:image/png;base64,' + b64)).blob(); await saveImg(blob, { engine: 'a1111', prompt: p.prompt, negative: p.negative, seed: p.seed }); }
+    log(`${j.images.length} image(s) done ✓`);
+  } finally { clearInterval(tick); prog(100); }
+}
+
+// ================= Generate =================
+$('go').onclick = async () => {
+  const prompt = $('prompt').value.trim(); if (!prompt) { log('Type a prompt first.', true); return; }
+  stopFlag = false; $('go').disabled = true; $('stop').disabled = false; prog(0); log('Generating…', true);
+  const p = { prompt, negative: $('negative').value.trim(), w: +$('width').value, h: +$('height').value, steps: Math.max(1, +$('steps').value || 20), cfg: +$('cfg').value || 7, seed: randSeed(), count: Math.min(8, Math.max(1, +$('count').value || 1)) };
+  try {
+    if (engine === 'phone') await genPhone(prompt, p.count);
+    else if (engine === 'comfy') await genComfy(p);
+    else await genA1111(p);
+    if (stopFlag) log('Stopped.');
+  } catch (e) { log('✗ ' + (engine === 'phone' ? e.message : netHint(e))); }
+  finally { $('go').disabled = false; $('stop').disabled = true; }
+};
+$('stop').onclick = () => { stopFlag = true; if (engine === 'a1111') fetch(baseUrl('a1111Url') + '/sdapi/v1/interrupt', { method: 'POST' }).catch(() => {}); };
+$('prompt').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') $('go').click(); });
+
+// For a future app wrapper: expose a tiny API other tabs can call.
+window.addEventListener('message', e => { const m = e.data || {}; if (m.type === 'vanta-theme') applyTheme(m.theme); });
+window.VantaImage = { generate: (prompt) => { $('prompt').value = prompt; $('go').click(); }, setTheme: applyTheme };
+</script>
+</body>
+</html>
